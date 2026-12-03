@@ -1,4 +1,4 @@
-"""Fit a decreasing four-parameter logistic (4PL) dose-response curve."""
+"""Fit a decreasing four-parameter logistic (4PL) dose-response curve"""
 import numpy as np
 from scipy.optimize import curve_fit
 from scipy.stats import t
@@ -6,7 +6,7 @@ from generate_data import dose_response
 
 
 def fit_curve(data):
-    # Each row represents one observation at a known concentration.
+    # Each row represents one observation at a known concentration
     x = data["concentration_uM"].to_numpy(dtype=float)
     y = data["response_pct"].to_numpy(dtype=float)
     if len(x) <= 4 or len(np.unique(x)) < 4:
@@ -14,7 +14,7 @@ def fit_curve(data):
     if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)) or np.any(x <= 0):
         raise ValueError("Concentrations must be positive and all values must be finite.")
 
-    # Fit log10(midpoint) instead of midpoint directly to improve numerical scaling.
+    # Fit log10(midpoint) to improve numerical scaling.
     # Top is expressed as bottom + positive span so the curve must decrease.
     def model(x, bottom, span, log_midpoint, slope):
         return dose_response(x, bottom, bottom + span, 10 ** log_midpoint, slope)
