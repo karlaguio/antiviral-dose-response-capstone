@@ -3,6 +3,9 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 
+# Start with known values so we can compare the fitted curve with the true curve.
+# These numbers are made up for the simulation.
+TRUE_MIDPOINT = 5.0  # micromolar
 # These are assumed parameters for a simulation (not the experimental findings)
 TRUE_MIDPOINT = 5.0  # micromolar is the unit
 TRUE_TOP = 100.0
@@ -16,13 +19,18 @@ def dose_response(concentration, bottom, top, midpoint, slope):
 
 
 def generate_data(concentrations, noise_sd=2.0, replicates=3, seed=42):
+    # Keep the seed fixed so we get the same data each time we run this.
     # A fixed random seed means the same example can be reproduced later
     rng = np.random.default_rng(seed)
+    # Store one row for each replicate at each concentration.
     rows = []
     for concentration in concentrations:
         expected = dose_response(concentration, TRUE_BOTTOM, TRUE_TOP,
                                  TRUE_MIDPOINT, TRUE_SLOPE)
         for replicate in range(1, replicates + 1):
+            # Add a different random error to each measurement.
+            response = expected + rng.normal(0, noise_sd)
+            # Leave values outside 0-100 as they are so we do not change the noise.
             # Add independent measurement noise to each simulated observation
             response = expected + rng.normal(0, noise_sd)
             # Do not clip to 0-100: clipping could distort the simulated noise
@@ -31,6 +39,8 @@ def generate_data(concentrations, noise_sd=2.0, replicates=3, seed=42):
 
 
 def make_examples():
+    # Compare a normal dose range with noisier, incomplete and sparse data.
+    # The incomplete example also uses a different set of concentrations.
     # change one experimental-design feature at a time relative to baseline
     full_range = [0.01, 0.1, 0.5, 1, 5, 10, 50, 100]
     scenarios = {
