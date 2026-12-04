@@ -10,11 +10,11 @@ python run_validation.py
 python -m unittest test_workflow
 ```
 
-The analysis generates synthetic CSV files in data/ and writes a summary table and plots in results/. All inputs are simulated; no laboratory measurements are included.
+Running the script creates the synthetic CSV files in data/ and saves a results table and plots in results/. These are simulated data, not measurements from the lab.
 
 ## Simulation design
 
-The generating curve has top = 100%, bottom = 0%, midpoint = 5 micromolar and slope = 1.2. Each concentration has three independent simulated observations. Gaussian noise is added without clipping, using seed 42. The noise levels are illustrative rather than measured.
+The starting point is a curve with a known top (100%), bottom (0%), midpoint (5 micromolar) and slope (1.2). Knowing these values lets us check how close the fitted model gets to the original curve. Each concentration has three simulated replicates. Random Gaussian noise is added using seed 42, without clipping responses to 0–100%. The noise levels are chosen for the simulation, not measured in a real assay.
 
 | Scenario | Concentrations (micromolar) | Noise SD (percentage points) |
 | --- | --- | --- |
@@ -25,23 +25,16 @@ The generating curve has top = 100%, bottom = 0%, midpoint = 5 micromolar and sl
 
 ## Fitting and interpretation
 
-The decreasing four-parameter logistic model is fitted by nonlinear least squares. The fitted midpoint corresponds to half the fitted response range. It is not necessarily the concentration corresponding to an absolute response of 50%. The latter is reported separately when the fitted curve crosses 50%.
+The workflow uses nonlinear least squares to fit a decreasing four-parameter logistic (4PL) curve. An important distinction here is that the midpoint is halfway between the fitted top and bottom, which is not always 50% response. The code therefore also calculates the absolute 50% crossing when it exists.
 
-An approximate 95% confidence interval for the relative midpoint is obtained on the log concentration scale using the fitted covariance and a Student t critical value, then transformed back. The interval assumes independent, approximately Gaussian residuals and can be unreliable near parameter bounds or with poorly identified models. It does not quantify uncertainty in the absolute 50% crossing.
+To get an idea of how uncertain the midpoint estimate is, the code calculates an approximate 95% confidence interval. It uses the fitted covariance and a Student t critical value on the log concentration scale, then converts the endpoints back to concentration units. This assumes independent, roughly normal residuals. The interval may not be reliable when the curve is poorly defined or a parameter is near its numerical limit. It is only an interval for the midpoint, not the absolute 50% crossing.
 
 The workflow flags estimates outside the measured range, missing observed 50% crossings, sparse designs, parameters near numerical bounds, and intervals extending beyond the tested range.
 
-## Preliminary numerical example
+## Checking the results
 
-These values were reproduced locally using the simulation and fitting calculations (NumPy 2.3.5, pandas 2.2.3, SciPy 1.17.0).
+Run the validation script to generate the numerical results before using them in the report. Compare the estimated midpoint with the known value of 5 micromolar. Look at the relative error, confidence interval, RMSE and warning messages together. A small residual error by itself does not mean that a midpoint is reliable.
 
-| Scenario | Fitted midpoint (micromolar) | Relative absolute error (%) | Approximate 95% interval (micromolar) | RMSE (percentage points) |
-| --- | ---: | ---: | --- | ---: |
-| Baseline | 5.082 | 1.65 | 4.749–5.440 | 1.562 |
-| Noisy | 5.671 | 13.43 | 4.416–7.283 | 9.145 |
-| Incomplete | 6.029 | 20.58 | 5.13e-31–7.09e31 | 1.583 |
-| Sparse | 4.745 | 5.10 | 4.065–5.539 | 1.667 |
+## Limitations
 
-The incomplete scenario illustrates that small residual error does not guarantee reliable parameter recovery. The fitted bottom reaches its numerical bound, and the interval is too wide to be useful. The sparse example is flagged even though its midpoint is close to the truth.
-
-These are single-seed demonstrations, not comprehensive validation. Repeated simulations are needed to measure bias, failure rates and interval coverage. Real assay data may have correlated replicates, nonconstant variance or responses that do not follow a logistic curve. The numerical bounds are illustrative, not universal biological constraints.
+These four examples use a single random seed. They are a starting point, not comprehensive validation. Repeated simulations would help evaluate bias, failure rates and confidence interval coverage. Real assay data may also have correlated replicates, changing variance or a response that does not follow a logistic curve. The numerical parameter limits used here are not universal biological constraints.
